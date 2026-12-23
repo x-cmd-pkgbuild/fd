@@ -1,0 +1,59 @@
+[package]
+name = "xpkg_fd2"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "xpkg_fd2"
+path = "src/main.rs"
+# crate 根 = 我们改造过的那份上游 main.rs
+crate-type = ["cdylib"]
+
+[dependencies]
+aho-corasick = "1.1"
+nu-ansi-term = "0.50"
+argmax = "0.4.0"
+ignore = "0.4.28"
+regex = "1.12.2"
+regex-syntax = "0.8"
+ctrlc = "3.5"
+globset = "0.4.19"
+anyhow = "1.0"
+etcetera = "0.11"
+normpath = "1.5.1"
+crossbeam-channel = "0.5.15"
+clap_complete = {version = "4.6.5", optional = true}
+faccess = "0.2.4"
+jiff = "1.0"
+memchr = "2.8.0"
+
+[dependencies.clap]
+version = "4.6.1"
+features = ["suggestions", "color", "wrap_help", "cargo", "derive"]
+
+[dependencies.lscolors]
+version = "0.21"
+default-features = false
+features = ["nu-ansi-term"]
+
+[target.'cfg(unix)'.dependencies]
+nix = { version = "0.31.1", default-features = false, features = ["signal", "user", "hostname"] }
+
+[target.'cfg(all(unix, not(target_os = "redox")))'.dependencies]
+libc = "0.2"
+
+# FIXME: Re-enable jemalloc on macOS
+# jemalloc is currently disabled on macOS due to a bug in jemalloc in combination with macOS
+# Catalina. See https://github.com/sharkdp/fd/issues/498 for details.
+# This has to be kept in sync with src/main.rs where the allocator for
+# the program is set.
+[target.'cfg(all(not(windows), not(target_os = "android"), not(target_os = "macos"), not(target_os = "freebsd"), not(target_os = "openbsd"), not(target_os = "illumos"), not(all(target_env = "musl", target_pointer_width = "32")), not(target_arch = "riscv64")))'.dependencies]
+tikv-jemallocator = {version = "0.7.0", optional = true}
+
+
+[profile.release]
+panic = "unwind"
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
