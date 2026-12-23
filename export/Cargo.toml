@@ -1,0 +1,24 @@
+[package]
+name = "xpkg_fd"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "xpkg_fd"
+crate-type = ["cdylib"]
+
+[dependencies]
+ignore = "0.4"
+regex = "1"
+
+[profile.release]
+panic = "unwind"
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+
+# panic 必须 unwind：panic 穿不过 FFI 边界（穿过去就是 abort 整个宿主进程）
+[profile.release-capi]
+inherits = "release"
+panic = "unwind"
