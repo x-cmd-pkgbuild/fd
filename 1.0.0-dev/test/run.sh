@@ -11,6 +11,31 @@ echo "== lua =="
 echo "== shell =="
 sh test/shell_fd.sh
 
+echo "== zsh =="
+sh test/zsh_fd.sh
+
+echo "== node =="
+if command -v node >/dev/null 2>&1 && [ -f "$VDIR/out/node/fd.node" ]; then
+    node test/node_fd.js "$VDIR/out/node/fd.node" "$VDIR/test/fixture"
+else
+    echo "skip（没有 node 或没编 node target）"
+fi
+
+echo "== python =="
+if [ -f "$VDIR/out/python/fd.so" ]; then
+    PYTHONPATH="$VDIR/out/python" python3 test/python_fd.py "$VDIR/test/fixture"
+else
+    echo "skip（没编 python target）"
+fi
+
+echo "== duckdb =="
+DUCK="${DUCKDB:-duckdb}"
+if command -v "$DUCK" >/dev/null 2>&1 && [ -f "$VDIR/out/duckdb/fd.duckdb_extension" ]; then
+    "$DUCK" -unsigned -c "LOAD '$VDIR/out/duckdb/fd.duckdb_extension'; SELECT fd_find('', '');" >/dev/null && echo "ok   duckdb: 扩展载得进去"
+else
+    echo "skip（没有 duckdb CLI）"
+fi
+
 echo "== sqlite =="
 python3 - "$VDIR" <<'PY'
 import sqlite3, sys, os

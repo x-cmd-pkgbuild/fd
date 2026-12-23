@@ -6,6 +6,7 @@
 ## 能力
 
 按正则（按文件名匹配）找文件，带类型 / 扩展名 / 隐藏 / 深度等开关。
+一次调用 ≈ **1–100 ms** 那一档 ⇒ 值得在进程内做（省掉起进程）。
 
 ## filetree
 
@@ -13,32 +14,44 @@
 fd/
 ├── README.md
 ├── build.sh               ← 编全套产物
-├── deps/                  ← sqlite 的头
+├── deps/                  ← sqlite / duckdb 的头
 └── 1.0.0-dev/
     ├── core/              ← **导出层**（Rust crate：依赖 ignore）
     │   ├── Cargo.toml
     │   └── src/lib.rs     ← 一份文件：fd_new / fd_set_* / fd_find
     ├── targets/           ← **每个 target 一份文件**
     │   ├── lua_fd.c       ← require("fd")
-    │   ├── shell_fd.c     ← bash + zsh 内建
-    │   └── sqlite_fd.c    ← .load fd.so
+    │   ├── shell_fd.c     ← bash + zsh 内建（同一份）
+    │   ├── sqlite_fd.c    ← .load fd.so
+    │   ├── duckdb_fd.c    ← fd.duckdb_extension
+    │   ├── node_fd.c      ← require("fd")（node）
+    │   └── python_fd.c    ← import fd
     ├── test/              ← **每个 target 一份测试**
     │   ├── fixture/
-    │   ├── lua_fd.lua
-    │   ├── shell_fd.sh
-    │   ├── sqlite_fd.sql
+    │   ├── lua_fd.lua · shell_fd.sh · sqlite_fd.sql
     │   └── run.sh
+    ├── bench/             ← **进程内 vs CLI** 的时间对照
+    │   ├── bench.lua · bench.sh
     └── docs/fd.md         ← 样例文档（AI 的参考）
 ```
 
 ## 跑通的例子（本机 macOS 实测）
 
-### shell（bash）
+### bash
 
 ```sh
 enable -f fd.so fd_find
 fd_find '\.rs$' .            # → ./sub/b.rs
 fd_find -t f -e rs '\.rs$' .
+fd_find --no-hidden --max-depth 2 '\.rs$' .
+```
+
+### zsh（同一份 shell 入口）
+
+```zsh
+module_path=(/path/to/lib/shell)     # zsh 只认**裸名** ⇒ 路径走 module_path
+zmodload fd
+fd_find '\.rs$' .
 ```
 
 ### Lua
@@ -48,6 +61,25 @@ local fd = require("fd")
 local paths = fd.find{ pattern = "\\.rs$", path = "." }   -- → { "./sub/b.rs" }
 local files = fd.find{ pattern = ".", path = ".", type = "f" }
 local only_rs = fd.find{ pattern = ".", path = ".", ext = "rs" }
+local deep = fd.find{ pattern = ".", path = ".", max_depth = 2 }
+local hidden = fd.find{ pattern = ".", path = ".", hidden = false }
+local ci = fd.find{ pattern = "\\.RS$", path = ".", ignore_case = true }
+local raw = fd.find_raw{ pattern = "\\.rs$", path = "." }   -- NUL 分隔的原始串
+```
+
+### node
+
+```js
+const fd = require("fd");            // process.dlopen 加载 fd.node
+const paths = fd.find({ pattern: "\\.rs$", path: "." });   // → ["./sub/b.rs"]
+```
+
+### python
+
+```python
+import fd
+fd.find(r"\.rs$", ".")          # → ['./sub/b.rs']
+fd.find_count(r"\.rs$", ".")    # → 1
 ```
 
 ### sqlite
@@ -59,6 +91,16 @@ SELECT fd_find_count('\.rs$', '.');   -- → 条数
 ```
 
 函数名**带能力前缀**（sqlite 的函数名在连接的全局命名空间里）。
+
+### duckdb
+
+```sql
+LOAD '/path/fd.duckdb_extension';    -- 要 -unsigned
+SELECT fd_find('\.rs$', '.');
+```
+
+实测：`fd_find('\.rs$', 'fd/1.0.0-dev/test/fixture')` ⇒ `["fd/1.0.0-dev/test/fixture/sub/b.rs"]`。
+（duckdb 的扩展**入口符号由文件名推导** ⇒ 文件名要叫 `fd.duckdb_extension`；还要 **512 字节元数据尾**。）
 
 ## 契约（导出层导出的函数）
 
@@ -81,9 +123,25 @@ int64_t fd_find(void* h, const char* pattern, size_t plen,
 - 多值输出 = **NUL 分隔**；错误一律**负码**；**绝不 exit**；
 - 输出缓冲**由调用方分配**。
 
+## 性能：进程内 vs CLI（本机 macOS 实测）
+
+扫本仓（20 次）：
+
+| | 每次 |
+|---|---|
+| **进程内**（Lua → 导出层） | **6.5 ms** |
+| **CLI**（上游自己的 `fd` 二进制） | **15.0 ms** |
+
+⇒ 进程内 **2.3×**；CLI 那 8.5 ms 是**起进程 + 动态链接 + 退出**的固定开销。
+工作量越小，倍数越大（rg 那档是 21×，resvg 是 60×）。
+
+```sh
+sh 1.0.0-dev/bench/bench.sh /path/to/fd 20 "$PWD"
+```
+
 ## 编与测
 
 ```sh
-sh build.sh                 # 编导出层 + 三个 target
+sh build.sh                 # 编导出层 + 六个 target
 sh 1.0.0-dev/test/run.sh    # 逐 target 跑
 ```
