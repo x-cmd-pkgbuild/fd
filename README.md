@@ -52,13 +52,15 @@ fd/
 └── docs/fd.md             ← 样例文档（AI 的参考）
 ```
 
-构建产物（`out/`，不入仓）：
+构建产物（`out/`，不入仓；**按变体分目录**）：
 
 ```
-out/bin/fd                  上游 CLI
-out/lib/libx_fd.dylib       导出层（能力本体）
-out/lua/fd.so · out/shell/fd.so · out/sqlite/fd.so
-out/node/fd.node · out/python/fd.so · out/duckdb/fd.duckdb_extension
+out/slim/bin/fd             上游 CLI（slim 变体只有它）
+out/full/
+├── bin/fd                  上游 CLI
+├── lib/libx_fd.dylib       导出层（能力本体）
+├── lua/fd.so · shell/fd.so · sqlite/fd.so
+└── node/fd.node · python/fd.so · duckdb/fd.duckdb_extension
 ```
 
 ## 跑通的例子（本机 macOS 实测）

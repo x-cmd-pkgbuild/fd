@@ -6,13 +6,14 @@
 set -eu
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 VDIR="$(dirname "$HERE")"
+OUT="$VDIR/out/full"
 CLI="${1:-/tmp/fd-src/target/release/fd}"
 N="${2:-20}"
 DIR="${3:-$VDIR}"
 cd "$HERE"
 
 echo "== 进程内（Lua → 导出层）=="
-N=$N FD_DIR="$DIR" LUA_CPATH="$VDIR/out/lua/?.so;;" lua bench.lua
+N=$N FD_DIR="$DIR" LUA_CPATH="$OUT/lua/?.so;;" lua bench.lua
 
 echo "== CLI（上游自己的二进制）=="
 python3 - "$CLI" "$N" "$DIR" <<'PY'

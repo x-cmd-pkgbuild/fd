@@ -18,9 +18,9 @@
 set -eu
 
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-OUT="$HERE/out"
 TARGET="${1:-aarch64-macos}"
 VARIANT="${2:-full}"
+OUT="$HERE/out/$VARIANT"
 
 case "$TARGET" in
     *darwin*|*macos*) EXT="dylib"; ZT="aarch64-macos" ;;
