@@ -3,36 +3,62 @@
 > fd 自己**没有 lib target** ⇒ 它的语义面在**它依赖的 `ignore` crate** 里
 > ⇒ 导出层直接依赖 `ignore`（**不改上游一行**）。
 
+**版本 = 上游版本**（本包 **10.5.2**）⇒ 版本不另维护：由 submodule 的 pin 推导
+（`git describe --tags upstream/`）。上游源码在 `upstream/`，是
+**submodule → [`x-cmd-sourcecode/fd`](https://github.com/x-cmd-sourcecode/fd)**（我们的镜像，
+防上游跑路）。
+
 ## 能力
 
 按正则（按文件名匹配）找文件，带类型 / 扩展名 / 隐藏 / 深度等开关。
 一次调用 ≈ **1–100 ms** 那一档 ⇒ 值得在进程内做（省掉起进程）。
+
+## 变体
+
+| 变体 | 内容 |
+|---|---|
+| `slim` | **只有上游 CLI**（`out/bin/fd`）⇒ 我们的 overhead = 0 |
+| 无标签（全量） | CLI + 导出层 + 各 target 入口 |
+
+```sh
+sh build.sh aarch64-macos          # 全量
+sh build.sh aarch64-macos slim     # 只要 CLI
+```
 
 ## filetree
 
 ```
 fd/
 ├── README.md
-├── build.sh               ← 编全套产物
+├── build.sh               ← 编全套产物（含上游 CLI）
 ├── deps/                  ← sqlite / duckdb 的头
-└── 1.0.0-dev/
-    ├── core/              ← **导出层**（Rust crate：依赖 ignore）
-    │   ├── Cargo.toml
-    │   └── src/lib.rs     ← 一份文件：fd_new / fd_set_* / fd_find
-    ├── targets/           ← **每个 target 一份文件**
-    │   ├── lua_fd.c       ← require("fd")
-    │   ├── shell_fd.c     ← bash + zsh 内建（同一份）
-    │   ├── sqlite_fd.c    ← .load fd.so
-    │   ├── duckdb_fd.c    ← fd.duckdb_extension
-    │   ├── node_fd.c      ← require("fd")（node）
-    │   └── python_fd.c    ← import fd
-    ├── test/              ← **每个 target 一份测试**
-    │   ├── fixture/
-    │   ├── lua_fd.lua · shell_fd.sh · sqlite_fd.sql
-    │   └── run.sh
-    ├── bench/             ← **进程内 vs CLI** 的时间对照
-    │   ├── bench.lua · bench.sh
-    └── docs/fd.md         ← 样例文档（AI 的参考）
+├── upstream/              ← **上游源码**（submodule → x-cmd-sourcecode/fd @ v10.5.2）
+├── core/                  ← **导出层**（Rust crate：依赖 ignore）
+│   ├── Cargo.toml
+│   └── src/lib.rs         ← 一份文件：fd_new / fd_set_* / fd_find
+├── targets/               ← **每个 target 一份文件**
+│   ├── lua_fd.c           ← require("fd")
+│   ├── shell_fd.c         ← bash + zsh 内建（同一份）
+│   ├── sqlite_fd.c        ← .load fd.so
+│   ├── duckdb_fd.c        ← fd.duckdb_extension
+│   ├── node_fd.c          ← require("fd")（node）
+│   └── python_fd.c        ← import fd
+├── test/                  ← **每个 target 一份测试**
+│   ├── fixture/
+│   ├── lua_fd.lua · shell_fd.sh · sqlite_fd.sql
+│   └── run.sh
+├── bench/                 ← **进程内 vs CLI** 的时间对照
+│   ├── bench.lua · bench.sh
+└── docs/fd.md             ← 样例文档（AI 的参考）
+```
+
+构建产物（`out/`，不入仓）：
+
+```
+out/bin/fd                  上游 CLI
+out/lib/libx_fd.dylib       导出层（能力本体）
+out/lua/fd.so · out/shell/fd.so · out/sqlite/fd.so
+out/node/fd.node · out/python/fd.so · out/duckdb/fd.duckdb_extension
 ```
 
 ## 跑通的例子（本机 macOS 实测）
@@ -99,7 +125,7 @@ LOAD '/path/fd.duckdb_extension';    -- 要 -unsigned
 SELECT fd_find('\.rs$', '.');
 ```
 
-实测：`fd_find('\.rs$', 'fd/1.0.0-dev/test/fixture')` ⇒ `["fd/1.0.0-dev/test/fixture/sub/b.rs"]`。
+实测：`fd_find('\.rs$', 'fd/test/fixture')` ⇒ `["fd/test/fixture/sub/b.rs"]`。
 （duckdb 的扩展**入口符号由文件名推导** ⇒ 文件名要叫 `fd.duckdb_extension`；还要 **512 字节元数据尾**。）
 
 ## 契约（导出层导出的函数）
@@ -136,12 +162,12 @@ int64_t fd_find(void* h, const char* pattern, size_t plen,
 工作量越小，倍数越大（rg 那档是 21×，resvg 是 60×）。
 
 ```sh
-sh 1.0.0-dev/bench/bench.sh /path/to/fd 20 "$PWD"
+sh bench/bench.sh /path/to/fd 20 "$PWD"
 ```
 
 ## 编与测
 
 ```sh
-sh build.sh                 # 编导出层 + 六个 target
-sh 1.0.0-dev/test/run.sh    # 逐 target 跑
+sh build.sh                 # 编上游 CLI + 导出层 + 六个 target
+sh test/run.sh                 # 逐 target 跑
 ```
