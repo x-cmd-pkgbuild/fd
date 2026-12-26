@@ -100,8 +100,13 @@ fi
 
 echo "== python =="
 PY_INC="${PY_INC:-$(python3 -c 'import sysconfig;print(sysconfig.get_paths()["include"])' 2>/dev/null || true)}"
-if [ -n "$PY_INC" ] && [ -d "$PY_INC" ]; then
-    zig cc -shared -fPIC -O2 -target "$ZT" $UNDEF -I "$PY_INC" \
+# python 的头也分散（pyconfig.h 会 include multiarch 的那个）⇒ 允许多个目录
+PY_INCS=""
+for d in $(echo "$PY_INC" | tr ':' ' '); do
+    [ -d "$d" ] && PY_INCS="$PY_INCS -I $d"
+done
+if [ -n "$PY_INCS" ]; then
+    zig cc -shared -fPIC -O2 -target "$ZT" $UNDEF $PY_INCS \
         -o "$OUT/python/fd.so" "$HERE/targets/python_fd.c"
 else
     echo "   跳过（没找到 python 的头）"
