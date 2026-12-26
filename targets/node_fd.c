@@ -8,6 +8,9 @@
  * 入口符号固定 `napi_register_module_v1` ⇒ node 用 process.dlopen(module, path) 加载。
  */
 #ifndef NO_NODE
+/* dladdr/Dl_info 在 Linux 上要 _GNU_SOURCE（macOS 默认有） */
+#define _GNU_SOURCE
+
 #include <node_api.h>
 
 #include <dlfcn.h>
