@@ -56,15 +56,18 @@ jobs:
           mkdir -p /opt/zig && tar xJf /tmp/zig.tar.xz -C /opt/zig --strip-components=1
           echo "/opt/zig" >> "$GITHUB_PATH"
           # node 的头：ubuntu 24.04 没有 nodejs-dev 这个包 ⇒ 直接取官方 headers
-          # 版本不问人 ⇒ 去 dist/index.json 里取最新的 LTS
-          NODE_VER=$(curl -fsSL https://nodejs.org/dist/index.json \
-            | python3 -c "import json,sys; print([x['version'] for x in json.load(sys.stdin) if x.get('lts')][0])")
-          echo "node headers: $NODE_VER"
-          curl -fsSL -o /tmp/node-headers.tar.gz \
-            "https://nodejs.org/download/${NODE_VER}/node-${NODE_VER}-headers.tar.gz"
-          mkdir -p /opt/node-headers
-          tar xzf /tmp/node-headers.tar.gz -C /opt/node-headers --strip-components=1
-          echo "NODE_INC=/opt/node-headers/include/node" >> "$GITHUB_ENV"
+          # node 的头：挨个试 ⇒ 都拿不到就跳过 node target（不是硬要求）
+          for v in v22.14.0 v22.11.0 v20.18.1; do
+            if curl -fsSL -o /tmp/node-headers.tar.gz \
+                "https://nodejs.org/download/$v/node-$v-headers.tar.gz"; then
+              echo "node headers: $v"
+              mkdir -p /opt/node-headers
+              tar xzf /tmp/node-headers.tar.gz -C /opt/node-headers --strip-components=1
+              echo "NODE_INC=/opt/node-headers/include/node" >> "$GITHUB_ENV"
+              break
+            fi
+          done
+          [ -n "${NODE_INC:-}" ] || echo "拿不到 node 的头 ⇒ node target 这次跳过"
 
       - name: 造包
         run: |
