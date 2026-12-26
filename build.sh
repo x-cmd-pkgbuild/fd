@@ -29,7 +29,13 @@ case "$TARGET" in
 esac
 [ -n "${3:-}" ] && ZT="$3"
 
+# lua 的头可能分散在多个目录（Debian 的 luaconf.h 会 include
+# "lua5.4-deb-multiarch.h"，那个在 multiarch 目录里）⇒ 允许给多个
 LUA_INC="${LUA_INC:-/opt/homebrew/opt/lua/include/lua}"
+LUA_INCS=""
+for d in $(echo "$LUA_INC" | tr ':' ' '); do
+    LUA_INCS="$LUA_INCS -I $d"
+done
 
 # ---- 版本：来自 submodule 的 pin -------------------------------------------
 VER="$(git -C "$HERE/upstream" describe --tags --exact-match 2>/dev/null || true)"
@@ -77,7 +83,7 @@ UNDEF=""
 case "$ZT" in *darwin*|*macos*) UNDEF="-undefined dynamic_lookup" ;; esac
 
 echo "== lua =="
-zig cc -shared -fPIC -O2 -target "$ZT" $UNDEF -I "$LUA_INC" \
+zig cc -shared -fPIC -O2 -target "$ZT" $UNDEF $LUA_INCS \
     -o "$OUT/lua/fd.so" "$HERE/targets/lua_fd.c"
 
 echo "== shell =="
