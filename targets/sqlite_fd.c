@@ -6,6 +6,9 @@
  * 函数名**带能力前缀**（sqlite 的函数名在连接的全局命名空间里 ⇒ 不带前缀会撞）。
  * 导出层在**运行时** dlopen；本文件不链接它。
  */
+/* dladdr/Dl_info 在 Linux 上要 _GNU_SOURCE（macOS 默认有） */
+#define _GNU_SOURCE
+
 #include "sqlite3ext.h"
 SQLITE_EXTENSION_INIT1
 
