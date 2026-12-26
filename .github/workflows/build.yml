@@ -82,6 +82,14 @@ jobs:
             | xargs -r -I{} cp {} /tmp/lua-inc/
           ls /tmp/lua-inc | head -5
 
+      - name: 找 python 的头（含 multiarch 那个）
+        run: |
+          set -e
+          PY_INC_DIR="$(python3 -c "import sysconfig;print(sysconfig.get_paths()['include'])")"
+          MULTI="$(dirname "$(find /usr/include -name pyconfig.h -path '*linux-gnu*' 2>/dev/null | head -1)")"
+          echo "PY_INC=$PY_INC_DIR:$MULTI" >> "$GITHUB_ENV"
+          echo "PY_INC=$PY_INC_DIR:$MULTI"
+
       - name: 造包
         env:
           # build.sh 默认按 macOS 的 homebrew 路径找 lua ⇒ Linux 上要指
