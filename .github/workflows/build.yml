@@ -44,6 +44,12 @@ jobs:
         with:
           submodules: true      # 上游源码是 submodule（版本由 pin 决定）
 
+      - name: 取上游的 tag（版本由 pin 决定 ⇒ 要有 tag 才认得出）
+        run: |
+          set -e
+          git -C upstream fetch --tags --force || true
+          git -C upstream describe --tags || true
+
       - name: 装工具链
         run: |
           set -e
@@ -96,6 +102,8 @@ jobs:
       - name: 自测（逐 target：宿主加载它并调一次）
         run: |
           set -e
+          ls -l out/full/lua/ out/full/shell/ 2>/dev/null || true
+          lua -e 'print("cpath:", package.cpath)' || true
           sh test/run.sh
 
       - name: 清单（造了什么）
