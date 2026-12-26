@@ -69,11 +69,21 @@ jobs:
           done
           [ -n "${NODE_INC:-}" ] || echo "拿不到 node 的头 ⇒ node target 这次跳过"
 
+      - name: 收拢 lua 的头
+        run: |
+          set -e
+          # Debian 把 lua 的头分在两个目录（luaconf.h 会 include
+          # "lua5.4-deb-multiarch.h"，那个在 multiarch 目录里）
+          # ⇒ 收拢到一个目录 ⇒ 只用一个 -I（不猜路径）
+          mkdir -p /tmp/lua-inc
+          cp /usr/include/lua5.4/*.h /tmp/lua-inc/ 2>/dev/null || true
+          cp /usr/include/x86_64-linux-gnu/lua5.4/*.h /tmp/lua-inc/ 2>/dev/null || true
+          ls /tmp/lua-inc | head -5
+
       - name: 造包
         env:
           # build.sh 默认按 macOS 的 homebrew 路径找 lua ⇒ Linux 上要指
-          # lua 的头分散在两个目录（luaconf.h 会 include multiarch 的那个）
-          LUA_INC: /usr/include/lua5.4:/usr/include/x86_64-linux-gnu/lua5.4
+          LUA_INC: /tmp/lua-inc
         run: |
           set -e
           sh build.sh "${{ inputs.target }}" "${{ inputs.variant }}"
