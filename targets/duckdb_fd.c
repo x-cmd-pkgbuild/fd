@@ -10,6 +10,9 @@
  *
  * 导出层（`libx_fd.<ext>`）在**运行时** dlopen —— 本文件不链接它。
  */
+/* dladdr/Dl_info 在 Linux 上要 _GNU_SOURCE（macOS 默认有） */
+#define _GNU_SOURCE
+
 #include "duckdb_extension.h"
 DUCKDB_EXTENSION_GLOBAL
 
