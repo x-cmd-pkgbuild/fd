@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env zsh
 # fd 的 **zsh 测试**（zsh 只认**裸名** ⇒ 路径走 module_path）
 VDIR="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 OUT="$VDIR/out/full"
