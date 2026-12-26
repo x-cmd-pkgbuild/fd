@@ -9,6 +9,9 @@
  * 约定见 mneme#9：字符串按 (ptr,len) 传；产出两段式；多值 = NUL 分隔；
  * 错误 = 负码（这里转成 Lua error）。
  */
+/* dladdr/Dl_info 在 Linux 上要 _GNU_SOURCE（macOS 默认有） */
+#define _GNU_SOURCE
+
 #include <lua.h>
 #include <lauxlib.h>
 
