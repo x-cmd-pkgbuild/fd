@@ -56,9 +56,12 @@ jobs:
           mkdir -p /opt/zig && tar xJf /tmp/zig.tar.xz -C /opt/zig --strip-components=1
           echo "/opt/zig" >> "$GITHUB_PATH"
           # node 的头：ubuntu 24.04 没有 nodejs-dev 这个包 ⇒ 直接取官方 headers
-          NODE_VER=22.11.0
+          # 版本不问人 ⇒ 去 dist/index.json 里取最新的 LTS
+          NODE_VER=$(curl -fsSL https://nodejs.org/dist/index.json \
+            | python3 -c "import json,sys; print([x['version'] for x in json.load(sys.stdin) if x.get('lts')][0])")
+          echo "node headers: $NODE_VER"
           curl -fsSL -o /tmp/node-headers.tar.gz \
-            "https://nodejs.org/download/v${NODE_VER}/node-v${NODE_VER}-headers.tar.gz"
+            "https://nodejs.org/download/${NODE_VER}/node-${NODE_VER}-headers.tar.gz"
           mkdir -p /opt/node-headers
           tar xzf /tmp/node-headers.tar.gz -C /opt/node-headers --strip-components=1
           echo "NODE_INC=/opt/node-headers/include/node" >> "$GITHUB_ENV"
