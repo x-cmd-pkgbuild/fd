@@ -48,13 +48,20 @@ jobs:
         run: |
           set -e
           sudo apt-get update -qq
-          sudo apt-get install -y -qq lua5.4-dev nodejs-dev python3-dev xz-utils
+          sudo apt-get install -y -qq lua5.4-dev python3-dev xz-utils
           # zig：apt 里没有 ⇒ 用官方 tarball
           ZIG_VER=0.13.0
           curl -fsSL -o /tmp/zig.tar.xz \
             "https://ziglang.org/download/${ZIG_VER}/zig-linux-x86_64-${ZIG_VER}.tar.xz"
           mkdir -p /opt/zig && tar xJf /tmp/zig.tar.xz -C /opt/zig --strip-components=1
           echo "/opt/zig" >> "$GITHUB_PATH"
+          # node 的头：ubuntu 24.04 没有 nodejs-dev 这个包 ⇒ 直接取官方 headers
+          NODE_VER=22.11.0
+          curl -fsSL -o /tmp/node-headers.tar.gz \
+            "https://nodejs.org/download/v${NODE_VER}/node-v${NODE_VER}-headers.tar.gz"
+          mkdir -p /opt/node-headers
+          tar xzf /tmp/node-headers.tar.gz -C /opt/node-headers --strip-components=1
+          echo "NODE_INC=/opt/node-headers/include/node" >> "$GITHUB_ENV"
 
       - name: 造包
         run: |
