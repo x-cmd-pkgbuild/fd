@@ -18,9 +18,9 @@
 set -eu
 
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-OUT="$HERE/out"
 TARGET="${1:-aarch64-macos}"
 VARIANT="${2:-full}"
+OUT="$HERE/out/$VARIANT"
 
 case "$TARGET" in
     *darwin*|*macos*) EXT="dylib"; ZT="aarch64-macos" ;;
@@ -47,6 +47,21 @@ echo "   $OUT/bin/fd （fd ${VER}）"
 if [ "$VARIANT" = "slim" ]; then
     echo "   变体 slim ⇒ 只到 CLI 为止"
     find "$OUT" -type f | sort
+
+# ---- 清单：造了什么（每个产物 + sha256）----
+# 与 CLI 那条线同一形状 ⇒ 中转层扫到就能汇总成事实。
+python3 "$HERE/tools/make_xpkg_manifest.py" \
+    --name "$(basename "$HERE")" \
+    --version "$VER" \
+    --target "$TARGET" \
+    --variant "$VARIANT" \
+    --out-dir "$OUT" \
+    --manifest "$HERE/manifest.yml" \
+    --artifacts "$HERE/artifacts.json" \
+    --publish-list "$HERE/publish.list" \
+    --asset-prefix "${TARGET}__${VARIANT}" \
+    ${FACTORY_REPO:+--repo "$FACTORY_REPO"} \
+    ${FACTORY_TAG:+--tag "$FACTORY_TAG"}
     exit 0
 fi
 
@@ -106,3 +121,18 @@ zig cc -shared -fPIC -O2 -target "$ZT" $UNDEF -I "$HERE/deps" \
     -o "$OUT/sqlite/fd.so" "$HERE/targets/sqlite_fd.c"
 
 find "$OUT" -type f | sort
+
+# ---- 清单：造了什么（每个产物 + sha256）----
+# 与 CLI 那条线同一形状 ⇒ 中转层扫到就能汇总成事实。
+python3 "$HERE/tools/make_xpkg_manifest.py" \
+    --name "$(basename "$HERE")" \
+    --version "$VER" \
+    --target "$TARGET" \
+    --variant "$VARIANT" \
+    --out-dir "$OUT" \
+    --manifest "$HERE/manifest.yml" \
+    --artifacts "$HERE/artifacts.json" \
+    --publish-list "$HERE/publish.list" \
+    --asset-prefix "${TARGET}__${VARIANT}" \
+    ${FACTORY_REPO:+--repo "$FACTORY_REPO"} \
+    ${FACTORY_TAG:+--tag "$FACTORY_TAG"}
