@@ -100,9 +100,6 @@ jobs:
           ls -l out/
 
       - name: 自测（逐 target：宿主加载它并调一次）
-        env:
-          # lua 找模块靠 LUA_CPATH（run.sh 里那句内联赋值在 CI 这边没生效 ⇒ 直接给环境）
-          LUA_CPATH: /home/runner/work/fd/fd/out/full/lua/?.so;;
         run: |
           set -e
           ls -l out/full/lua/ out/full/shell/ 2>/dev/null || true
