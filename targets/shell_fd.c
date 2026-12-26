@@ -8,6 +8,9 @@
  * 输出：每条路径一行（写到 stdout）。
  * 导出层在**运行时** dlopen；本文件不链接它。
  */
+/* dladdr/Dl_info 在 Linux 上要 _GNU_SOURCE（macOS 默认有） */
+#define _GNU_SOURCE
+
 #include <dlfcn.h>
 #include <stdint.h>
 #include <stdio.h>
