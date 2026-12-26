@@ -10,10 +10,11 @@ echo "== lua =="
 ( cd "$VDIR" && LUA_CPATH="$OUT/lua/?.so;;" lua test/lua_fd.lua )
 
 echo "== shell =="
-sh test/shell_fd.sh
+# 这两个测试用的是 zsh 的 `enable -f`（加载 fd.so 里的导出）⇒ 必须用 zsh 跑
+zsh test/shell_fd.sh
 
 echo "== zsh =="
-sh test/zsh_fd.sh
+zsh test/zsh_fd.sh
 
 echo "== node =="
 if command -v node >/dev/null 2>&1 && [ -f "$OUT/node/fd.node" ]; then
