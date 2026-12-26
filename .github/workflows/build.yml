@@ -72,7 +72,8 @@ jobs:
       - name: 造包
         env:
           # build.sh 默认按 macOS 的 homebrew 路径找 lua ⇒ Linux 上要指
-          LUA_INC: /usr/include/lua5.4
+          # lua 的头分散在两个目录（luaconf.h 会 include multiarch 的那个）
+          LUA_INC: /usr/include/lua5.4:/usr/include/x86_64-linux-gnu/lua5.4
         run: |
           set -e
           sh build.sh "${{ inputs.target }}" "${{ inputs.variant }}"
