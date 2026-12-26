@@ -86,9 +86,10 @@ jobs:
         run: |
           set -e
           PY_INC_DIR="$(python3 -c "import sysconfig;print(sysconfig.get_paths()['include'])")"
-          MULTI="$(dirname "$(find /usr/include -name pyconfig.h -path '*linux-gnu*' 2>/dev/null | head -1)")"
-          echo "PY_INC=$PY_INC_DIR:$MULTI" >> "$GITHUB_ENV"
-          echo "PY_INC=$PY_INC_DIR:$MULTI"
+          # pyconfig.h 里写的是 #include <x86_64-linux-gnu/python3.12/pyconfig.h>
+          # ⇒ 那个路径要相对某个 -I 解析 ⇒ 加 /usr/include
+          echo "PY_INC=$PY_INC_DIR:/usr/include" >> "$GITHUB_ENV"
+          echo "PY_INC=$PY_INC_DIR:/usr/include"
 
       - name: 造包
         env:
