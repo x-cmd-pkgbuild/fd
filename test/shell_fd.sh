@@ -4,8 +4,9 @@
 set -eu
 HERE="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 VDIR="$(dirname "$HERE")"
+OUT="$VDIR/out/full"
 
-enable -f "$VDIR/out/shell/fd.so" fd_find
+enable -f "$OUT/shell/fd.so" fd_find
 
 out=$(fd_find '\.rs$' "$HERE/fixture")
 case "$out" in
