@@ -77,7 +77,9 @@ jobs:
           # ⇒ 收拢到一个目录 ⇒ 只用一个 -I（不猜路径）
           mkdir -p /tmp/lua-inc
           cp /usr/include/lua5.4/*.h /tmp/lua-inc/ 2>/dev/null || true
-          cp /usr/include/x86_64-linux-gnu/lua5.4/*.h /tmp/lua-inc/ 2>/dev/null || true
+          # 那个 multiarch 头在哪儿随发行版而变 ⇒ **找出来**而不是猜路径
+          find / -name "lua5.4-deb-multiarch.h" 2>/dev/null | head -1 \
+            | xargs -r -I{} cp {} /tmp/lua-inc/
           ls /tmp/lua-inc | head -5
 
       - name: 造包
