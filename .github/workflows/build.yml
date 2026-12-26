@@ -70,6 +70,9 @@ jobs:
           [ -n "${NODE_INC:-}" ] || echo "拿不到 node 的头 ⇒ node target 这次跳过"
 
       - name: 造包
+        env:
+          # build.sh 默认按 macOS 的 homebrew 路径找 lua ⇒ Linux 上要指
+          LUA_INC: /usr/include/lua5.4
         run: |
           set -e
           sh build.sh "${{ inputs.target }}" "${{ inputs.variant }}"
