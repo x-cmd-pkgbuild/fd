@@ -48,7 +48,11 @@ jobs:
         run: |
           set -e
           sudo apt-get update -qq
-          sudo apt-get install -y -qq lua5.4-dev python3-dev xz-utils
+          # 自测要**能跑**：lua 解释器、zsh、node（不只是头）
+          sudo apt-get install -y -qq lua5.4 lua5.4-dev python3-dev zsh nodejs xz-utils
+          # 测试脚本里调的是 `lua` ⇒ Ubuntu 上叫 lua5.4 ⇒ 给个同名
+          [ -x /usr/local/bin/lua ] || ln -sf /usr/bin/lua5.4 /usr/local/bin/lua
+          ls /usr/include/node >/dev/null 2>&1 && echo "NODE_INC=/usr/include/node" >> "$GITHUB_ENV"
           # zig：apt 里没有 ⇒ 用官方 tarball
           ZIG_VER=0.13.0
           curl -fsSL -o /tmp/zig.tar.xz \
@@ -56,18 +60,7 @@ jobs:
           mkdir -p /opt/zig && tar xJf /tmp/zig.tar.xz -C /opt/zig --strip-components=1
           echo "/opt/zig" >> "$GITHUB_PATH"
           # node 的头：ubuntu 24.04 没有 nodejs-dev 这个包 ⇒ 直接取官方 headers
-          # node 的头：挨个试 ⇒ 都拿不到就跳过 node target（不是硬要求）
-          for v in v22.14.0 v22.11.0 v20.18.1; do
-            if curl -fsSL -o /tmp/node-headers.tar.gz \
-                "https://nodejs.org/download/$v/node-$v-headers.tar.gz"; then
-              echo "node headers: $v"
-              mkdir -p /opt/node-headers
-              tar xzf /tmp/node-headers.tar.gz -C /opt/node-headers --strip-components=1
-              echo "NODE_INC=/opt/node-headers/include/node" >> "$GITHUB_ENV"
-              break
-            fi
-          done
-          [ -n "${NODE_INC:-}" ] || echo "拿不到 node 的头 ⇒ node target 这次跳过"
+          [ -n "${NODE_INC:-}" ] || echo "没有 node 的头 ⇒ node target 这次跳过"
 
       - name: 收拢 lua 的头
         run: |
