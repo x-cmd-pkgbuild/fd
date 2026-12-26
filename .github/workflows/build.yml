@@ -1,0 +1,96 @@
+# 造 xpkg 能力包 → **自测** → 写清单 → 发 release。
+#
+# 闸门：**自测不过就不发**。自测是「逐 target 真的能被宿主加载并调一次」
+# （test/run.sh）—— 能力包的价值全在「宿主里能用」，光编出来不算。
+#
+# 造包在工厂（这里）；**不签名** —— 私钥只在有钥匙的仓里（搬不动），
+# 签名由消费方那侧做，签好的那份传回本仓的 release。
+name: build
+
+on:
+  push:
+    paths:
+      - 'build.sh'
+      - 'core/**'
+      - 'targets/**'
+      - 'test/**'
+      - 'tools/**'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: '目标（x86_64-linux-gnu / aarch64-linux-gnu / …）'
+        required: false
+        default: x86_64-linux-gnu
+      variant:
+        description: '变体（full = 能力 / slim = 只有上游 CLI）'
+        required: false
+        default: full
+      publish:
+        description: '发 release'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true      # 上游源码是 submodule（版本由 pin 决定）
+
+      - name: 装工具链
+        run: |
+          set -e
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq lua5.4-dev nodejs-dev python3-dev xz-utils
+          # zig：apt 里没有 ⇒ 用官方 tarball
+          ZIG_VER=0.13.0
+          curl -fsSL -o /tmp/zig.tar.xz \
+            "https://ziglang.org/download/${ZIG_VER}/zig-linux-x86_64-${ZIG_VER}.tar.xz"
+          mkdir -p /opt/zig && tar xJf /tmp/zig.tar.xz -C /opt/zig --strip-components=1
+          echo "/opt/zig" >> "$GITHUB_PATH"
+
+      - name: 造包
+        run: |
+          set -e
+          sh build.sh "${{ inputs.target }}" "${{ inputs.variant }}"
+          ls -l out/
+
+      - name: 自测（逐 target：宿主加载它并调一次）
+        run: |
+          set -e
+          sh test/run.sh
+
+      - name: 清单（造了什么）
+        run: |
+          set -e
+          cat manifest.yml
+          cat artifacts.json
+
+      - name: 发 release
+        if: ${{ inputs.publish == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: fd-${{ inputs.target }}-${{ inputs.variant }}
+        run: |
+          set -e
+          # 命名只有一处：build.sh 写下的 publish.list（资产名 → 本地文件）
+          mkdir -p /tmp/pub
+          while IFS="$(printf '\t')" read -r name path; do
+            [ -n "$name" ] || continue
+            cp "$path" "/tmp/pub/$name"
+          done < publish.list
+          ls /tmp/pub
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 \
+            || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" \
+                 --title "fd $TAG" --notes "由 build workflow 生成（未签名）"
+          gh release upload "$TAG" /tmp/pub/* --repo "$GITHUB_REPOSITORY" --clobber
+          cp artifacts.json /tmp/pub/artifacts.json
+          gh release upload "$TAG" /tmp/pub/artifacts.json --repo "$GITHUB_REPOSITORY" --clobber
+          echo "已发布 $TAG"
