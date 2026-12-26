@@ -7,6 +7,9 @@
  * 导出层（`libx_fd.<ext>`）在**运行时** dlopen —— 本文件不链接它。
  */
 #define PY_SSIZE_T_CLEAN
+/* dladdr/Dl_info 在 Linux 上要 _GNU_SOURCE（macOS 默认有） */
+#define _GNU_SOURCE
+
 #include <Python.h>
 
 #include <dlfcn.h>
