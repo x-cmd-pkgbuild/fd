@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env zsh
 # fd 的 **shell 测试**（每个 target 一份测试）
 # 用法：sh test/shell_fd.sh
 set -eu
