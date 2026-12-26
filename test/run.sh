@@ -10,8 +10,8 @@ echo "== lua =="
 ( cd "$VDIR" && LUA_CPATH="$OUT/lua/?.so;;" lua test/lua_fd.lua )
 
 echo "== shell =="
-# 这两个测试用的是 zsh 的 `enable -f`（加载 fd.so 里的导出）⇒ 必须用 zsh 跑
-zsh test/shell_fd.sh
+# `enable -f <路径> <函数>` 是 **bash** 的用法（zsh 只认裸名 ⇒ 走 module_path）
+bash test/shell_fd.sh
 
 echo "== zsh =="
 zsh test/zsh_fd.sh
